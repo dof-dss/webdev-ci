@@ -44,7 +44,7 @@ jobs:
       ssh_fingerprint:
         type: string
     docker:
-      - image: thecodingmachine/php:<< parameters.php_version >>-v4-fpm
+      - image: thecodingmachine/php:<< parameters.php_version >>-v5-fpm
         environment:
           PLATFORM_REGION: "uk-1.platform.sh"
           PROJECT_ROOT: "/home/docker/project"
