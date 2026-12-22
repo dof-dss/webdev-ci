@@ -235,6 +235,26 @@ fi
             self.assertNotEqual(self.run_refresh(**override).returncode, 0)
             self.assertNotIn('platform sync', self.log.read_text())
 
+    def test_missing_or_empty_qa_password_preserves_passwords_and_finishes(self):
+        for value in (None, ''):
+            with self.subTest(value=value):
+                self.log.write_text('')
+                env = {**self.env, 'EDGE_AFTER_COMMAND': 'fixture:after'}
+                if value is None:
+                    env.pop('QA_PASSWORD', None)
+                else:
+                    env['QA_PASSWORD'] = value
+                result = subprocess.run(['bash', str(ROOT / 'scripts/edge/refresh.sh')],
+                                        env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                calls = self.log.read_text()
+                self.assertNotIn('password_qa_accounts', calls)
+                self.assertEqual(calls.count('bulk_update_qa_accounts enable'), 2)
+                self.assertEqual(calls.count('fixture:after'), 2)
+                self.assertIn('Completed alpha', result.stdout)
+                self.assertIn('Completed beta', result.stdout)
+                self.assertEqual(result.stdout.count('preserving existing QA passwords'), 2)
+
     def test_empty_environment_uses_edge_branch(self):
         result = self.run_refresh(EDGE_ENVIRONMENT='')
         self.assertEqual(result.returncode, 0, result.stderr)
