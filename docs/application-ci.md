@@ -176,6 +176,9 @@ The wrapper needs Bash, tar, base64, jq and the CircleCI CLI.
 Supply `PLATFORM_PROJECT` and credentials through the application's CircleCI
 settings. Set `PLATFORM_APPLICATION_NAME` for multi-app projects if needed.
 QA settings, including `QA_PASSWORD`, belong in the hosted environment.
+QA accounts are enabled during finalisation. Their passwords are reset only when
+`QA_PASSWORD` has a non-empty value; otherwise existing database passwords are
+preserved and finalisation continues.
 
 ## Before switching an existing project
 

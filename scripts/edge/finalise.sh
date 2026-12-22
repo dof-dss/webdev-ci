@@ -69,10 +69,12 @@ for site in "${sites[@]}"; do
     none) ;;
     *) echo 'Unknown content import mode' >&2; exit 1 ;;
   esac
-  # Fail before logging account details if the required secret is absent.
-  [[ -n "${QA_PASSWORD:-}" ]] || { echo 'QA_PASSWORD is required' >&2; exit 1; }
   run_drush bulk_update_qa_accounts enable
-  run_drush password_qa_accounts
+  if [[ -n "${QA_PASSWORD:-}" ]]; then
+    run_drush password_qa_accounts
+  else
+    echo "QA_PASSWORD is unset or empty; preserving existing QA passwords for $site"
+  fi
   [[ "${EDGE_QA_STAFF:-false}" != true ]] || run_drush create_qa_staff_accounts
   [[ -z "${EDGE_AFTER_COMMAND:-}" ]] || run_drush "$EDGE_AFTER_COMMAND"
   run_drush cache:rebuild
