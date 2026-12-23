@@ -205,6 +205,7 @@ printf 'drush %s\\n' "$*" >> "$TEST_LOG"
 if [[ -n "${FAIL_COMMAND:-}" && "$*" == *"$FAIL_COMMAND"* ]]; then exit 9; fi
 if [[ "$*" == *moduleExists* ]]; then echo yes; fi
 if [[ "${QA_LOG_ERROR:-false}" == true && "$*" == *password_qa_accounts* ]]; then echo '[error] Password update failed'; fi
+if [[ "${QA_ENABLE_LOG_ERROR:-false}" == true && "$*" == *bulk_update_qa_accounts* ]]; then echo '[error] Unable to send email'; fi
 ''')
         executable(self.root / 'bin/platform', '''
 printf 'platform %s\\n' "$1" >> "$TEST_LOG"
@@ -270,6 +271,18 @@ fi
     def test_qa_logged_error_is_failure(self):
         self.assertNotEqual(self.run_refresh(QA_LOG_ERROR='true').returncode, 0)
         self.assertNotIn('--uri=beta', self.log.read_text())
+
+    def test_qa_enable_errors_do_not_stop_finalisation(self):
+        for overrides in ({'FAIL_COMMAND': 'bulk_update_qa_accounts'},
+                          {'QA_ENABLE_LOG_ERROR': 'true'}):
+            with self.subTest(overrides=overrides):
+                self.log.write_text('')
+                result = self.run_refresh(**overrides)
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                self.assertEqual(self.log.read_text().count('password_qa_accounts'), 2)
+                self.assertEqual(result.stdout.count('[warning] QA account enablement'), 2)
+                self.assertIn('Completed alpha', result.stdout)
+                self.assertIn('Completed beta', result.stdout)
 
     def test_single_site_deploy_and_project_command(self):
         result = self.run_refresh(EDGE_LAYOUT='single', EDGE_URI='example.test', EDGE_DEPLOY='deploy',

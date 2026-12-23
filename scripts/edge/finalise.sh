@@ -69,7 +69,9 @@ for site in "${sites[@]}"; do
     none) ;;
     *) echo 'Unknown content import mode' >&2; exit 1 ;;
   esac
-  run_drush bulk_update_qa_accounts enable
+  if ! run_drush bulk_update_qa_accounts enable; then
+    echo "[warning] QA account enablement reported errors for $site; continuing finalisation"
+  fi
   if [[ -n "${QA_PASSWORD:-}" ]]; then
     run_drush password_qa_accounts
   else
